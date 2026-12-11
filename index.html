@@ -937,6 +937,36 @@ body.light .ah-input-wrap{background:rgba(15,23,42,0.04)}
 body.light .ah-msg.bad{color:#d9465f}
 @media(max-width:640px){.ahorro-card{padding:22px 20px}}
 
+/* Columna "menos ahorro" */
+.rs2{font-family:'Inter',sans-serif;font-size:12px;font-weight:700;color:var(--g4);width:96px;text-align:right;flex-shrink:0}
+.rs2.ok{color:var(--g1);text-shadow:0 0 10px rgba(0,255,136,0.4)}
+.rs2.off{color:var(--muted);font-weight:500}
+body.light .rs2.ok{text-shadow:none}
+.m-short{display:none}
+.row-head{
+  display:flex;align-items:flex-end;gap:12px;
+  padding:0 0 8px;margin-bottom:2px;
+  border-bottom:1px solid rgba(255,255,255,0.08);
+  font-size:9px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;
+  color:var(--muted);line-height:1.2;
+}
+body.light .row-head{border-bottom-color:rgba(15,23,42,0.12)}
+.h-n{width:24px;flex-shrink:0;text-align:center}
+.h-m{flex:1}
+.h-s,.h-a{width:96px;flex-shrink:0;text-align:right}
+.h-b{width:72px;flex-shrink:0}
+@media(max-width:480px){
+  .row,.row-head{gap:6px}
+  .rn,.h-n{width:20px}
+  .rs,.rs2,.h-s,.h-a{width:68px;font-size:11px}
+  .h-s,.h-a{font-size:9px}
+  .rb,.h-b{width:64px}
+  .rm{font-size:12px}
+  .bdg{font-size:8px;padding:3px 4px;letter-spacing:0.02em;white-space:nowrap}
+  .m-full{display:none}
+  .m-short{display:inline}
+}
+
 </style>
 </head>
 <body>
@@ -1091,6 +1121,13 @@ body.light .ah-msg.bad{color:#d9465f}
           <button class="fil on" onclick="setF('pendientes',this)">Pendientes</button>
         </div>
       </div>
+      <div class="row-head">
+        <div class="h-n">#</div>
+        <div class="h-m">Mes</div>
+        <div class="h-s">Saldo</div>
+        <div class="h-a">Menos ahorro</div>
+        <div class="h-b"></div>
+      </div>
       <div id="tabla"></div>
     </div>
 
@@ -1119,7 +1156,17 @@ function onAhorroInput(el){
   el.value=d?ahorro.toLocaleString('es-CL'):'';
   saveAhorro();calcAhorro();
 }
+function fillAhorroCol(){
+  document.querySelectorAll('.rs2').forEach(el=>{
+    const sl=Number(el.dataset.sl);
+    if(!ahorro){el.textContent='—';el.className='rs2 off';return;}
+    const d=sl-ahorro;
+    if(d>0){el.textContent=clp(d);el.className='rs2';}
+    else{el.textContent='Cubierto';el.className='rs2 ok';}
+  });
+}
 function calcAhorro(){
+  fillAhorroCol();
   const saldo=Math.max(DEUDA-pagadas*CUOTA,0);
   const diff=ahorro-saldo;
   const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
@@ -1139,6 +1186,7 @@ function calcAhorro(){
 }
 
 
+function nomMesCorto(i){const m=(INI_MES+i)%12,a=INI_ANIO+Math.floor((INI_MES+i)/12);return MESES[m].slice(0,3)+' '+a;}
 function clp(n){return '$'+Math.round(n).toLocaleString('es-CL');}
 function nomMes(i){const m=(INI_MES+i)%12,a=INI_ANIO+Math.floor((INI_MES+i)/12);return MESES[m]+' '+a;}
 
@@ -1211,10 +1259,11 @@ function renderTabla(){
     const row=document.createElement('div');
     row.className='row'+(eP?' paid':eA?' now':'');
     const bdg=eP?'<span class="bdg p">✓ Pagada</span>':eA?'<span class="bdg c">Siguiente</span>':'<span class="bdg f">Pendiente</span>';
-    row.innerHTML=`<div class="rn">${i+1}</div><div class="rm">${nomMes(i)}</div><div class="rs ${sl===0?'done':''}">${clp(sl)}</div><div class="rb">${bdg}</div>`;
+    row.innerHTML=`<div class="rn">${i+1}</div><div class="rm"><span class="m-full">${nomMes(i)}</span><span class="m-short">${nomMesCorto(i)}</span></div><div class="rs ${sl===0?'done':''}">${clp(sl)}</div><div class="rs2" data-sl="${sl}"></div><div class="rb">${bdg}</div>`;
     c.appendChild(row);
     if(eA)setTimeout(()=>row.scrollIntoView({behavior:'smooth',block:'nearest'}),500);
   }
+  fillAhorroCol();
 }
 
 function setF(t,btn){
